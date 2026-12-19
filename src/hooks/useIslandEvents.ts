@@ -88,6 +88,18 @@ export function useIslandEvents(
       }
 
       unlisteners.push(unlistenMedia, unlistenFullscreen, unlistenHover);
+
+      // Hydrate current SMTC state in case media was already playing before React mounted.
+      try {
+        const initialMedia = await invoke<MediaPayload>(
+          ISLAND_COMMANDS.GET_MEDIA_STATE,
+        );
+        if (active && initialMedia) {
+          setMedia(initialMedia);
+        }
+      } catch {
+        // Ignore if SMTC is unavailable.
+      }
     };
 
     setup().catch(() => {
