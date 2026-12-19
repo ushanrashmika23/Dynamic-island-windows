@@ -1,27 +1,26 @@
 # Subagent: `bridge-settings`
 
-## Role
-Owns the Tauri IPC command layer, event bridge, persistent settings storage, and frontend state store/service wrappers connecting Rust and React.
+## Execution Schedule
+- **When to Run:** Phase 2C (Parallel)
+- **Allowed to Edit `Cargo.toml` / `package.json`?:** No
 
 ## Strictly Assigned File Scope
-**Allowed to create/edit:**
-- `src-tauri/src/commands/**`
-- `src-tauri/src/settings/**`
-- `src/services/**`
-- `src/store/**`
-- Command handler registration in `src-tauri/src/lib.rs` (only `invoke_handler` and settings/state management wiring)
+**Owned Files:**
+- `src/hooks/useIslandEvents.ts`
+- `src/hooks/useSettings.ts`
+- `src/components/SettingsTray.tsx`
 
 **Forbidden:**
 - `src/types/island.ts` (Contract Locked)
-- `src-tauri/Cargo.toml`, `package.json` (Dependency Locked)
-- `src-tauri/src/window/**`, `src-tauri/src/tray.rs` (Owned by `window-core`)
-- `src-tauri/src/hooks/**`, `src-tauri/src/win32/**` (Owned by `win-hooks`)
-- `src/components/**`, `src/styles/**`, `src/App.tsx` (Owned by `island-ui`)
+- `package.json`, `src-tauri/Cargo.toml` (Dependency Locked)
+- `src-tauri/**` (Owned by `window-core` and `win-hooks`)
+- `src/components/Island.tsx`, `src/components/MediaView.tsx`, `src/index.css` (Owned by `island-ui` / `window-core`)
 
 ## Responsibilities & Rules
-- Implement Tauri `#[tauri::command]` handlers and event emitters whose payloads strictly match `src/types/island.ts`.
-- Persist and validate user settings (e.g., monitor selection, island dimensions, auto-hide in fullscreen, polling/animation preferences) safely on disk.
-- Expose clean TypeScript IPC wrappers (`src/services/**`) and reactive state management (`src/store/**`) for `island-ui`.
+- Implement Tauri event listeners and IPC bridge hooks in `src/hooks/useIslandEvents.ts`.
+- Implement settings persistence/state hooks in `src/hooks/useSettings.ts`.
+- Implement the settings tray/popover UI in `src/components/SettingsTray.tsx`.
+- Strictly conform all IPC command names, arguments, and event payloads to `src/types/island.ts`.
 
 ## Verification
-- `npx tsc --noEmit`, `npm run build`, `cargo check`, and `cargo test` must pass after every change.
+- `npx tsc --noEmit` and `npm run build` must pass.

@@ -7,33 +7,34 @@ This repository implements a Windows Dynamic Island desktop overlay using Tauri 
 ## 1. Contract Lock (`src/types/island.ts`)
 
 - `src/types/island.ts` is the **locked shared contract** defining all data structures, island states, settings schemas, Win32 event payloads, and Tauri IPC command/event interfaces between the Rust backend and TypeScript frontend.
-- **No subagent may modify `src/types/island.ts`** without explicit coordinator/user approval.
-- All Rust `serde` structs/enums and TypeScript consumers must conform strictly to `src/types/island.ts`. If a contract change is required, stop and escalate the proposed diff to the coordinator.
+- **Phase 1 Exception:** Only `window-core` may author/edit `src/types/island.ts` during **Phase 1 (1A–1C)**. Once Phase 1 completes, `src/types/island.ts` is strictly locked.
+- No Phase 2 or Phase 3 subagent may modify `src/types/island.ts` without explicit coordinator/user approval.
+- All Rust `serde` structs/enums and TypeScript consumers must conform strictly to `src/types/island.ts`.
 
 ---
 
 ## 2. Dependency Lock (`Cargo.toml` & `package.json`)
 
-- `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `package.json`, and JS lockfiles (`package-lock.json` / `pnpm-lock.yaml`) are **locked**.
-- Subagents MUST NOT add, remove, or upgrade crates or npm packages without explicit coordinator/user approval.
-- If a feature appears to require a new dependency, report the gap and propose options before modifying any manifest.
+- `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `package.json`, and JS lockfiles (`package-lock.json` / `pnpm-lock.yaml`) are **locked** after Phase 1.
+- **Phase 1 Exception:** Only `window-core` is allowed to edit `src-tauri/Cargo.toml` and `package.json` during **Phase 1 (1A–1C)** to scaffold dependencies. After Phase 1, both manifests are strictly locked.
+- `win-hooks`, `island-ui`, `bridge-settings`, and `qa-verifier` are NEVER allowed to edit `Cargo.toml` or `package.json`.
 
 ---
 
-## 3. File Ownership Boundaries
+## 3. File Ownership Boundaries & Execution Phases
 
-Every implementation subagent has a strictly assigned file scope defined in `.agents/agents/<role>.md`.
+Every subagent has a strictly assigned file scope and execution phase defined in `.agents/agents/<role>.md`.
 
-| Agent | Assigned File Scope |
-|---|---|
-| `window-core` | `src-tauri/src/window/**`, `src-tauri/src/tray.rs`, `src-tauri/tauri.conf.json`, window/monitor lifecycle in `src-tauri/src/lib.rs` (coordinated) |
-| `win-hooks` | `src-tauri/src/hooks/**`, `src-tauri/src/win32/**`, Win32 cursor/media/notification/foreground hooks |
-| `island-ui` | `src/components/**`, `src/hooks/**`, `src/styles/**`, `src/App.tsx`, `src/main.tsx` |
-| `bridge-settings` | `src-tauri/src/commands/**`, `src-tauri/src/settings/**`, `src/services/**`, `src/store/**` |
-| `qa-verifier` | Read-only across codebase + test files (`src/**/*.test.*`, `src-tauri/tests/**`) |
+| Agent Name | Scope / Owned Files | Allowed to Edit `Cargo.toml` / `package.json`? | When to Run |
+|---|---|---|---|
+| `window-core` | `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `src-tauri/src/lib.rs`, `src/types/island.ts`, `src/index.css` | **Yes (Phase 1 only, then locked)** | Phase 1 (Solo, 1A–1C) & Phase 3A integration |
+| `win-hooks` | `src-tauri/src/hooks/mod.rs`, `src-tauri/src/hooks/media.rs`, `src-tauri/src/hooks/fullscreen.rs` | No | Phase 2A (Parallel) |
+| `island-ui` | `src/components/Island.tsx`, `src/components/MediaView.tsx`, `src/index.css` (pill styling only) | No | Phase 2B (Parallel) |
+| `bridge-settings` | `src/hooks/useIslandEvents.ts`, `src/hooks/useSettings.ts`, `src/components/SettingsTray.tsx` | No | Phase 2C (Parallel) |
+| `qa-verifier` | Read-only verification + targeted bug fixes during 3A–3C | No | Phase 3 (Solo, 3A–3C) |
 
 - **Never edit files outside your assigned scope.**
-- Shared entrypoints (`src-tauri/src/lib.rs`, `src-tauri/src/main.rs`) may only be updated to wire modules owned by the agent when coordinated; avoid overwriting another agent's registrations.
+- Note on `src/index.css`: `window-core` owns base/global setup in Phase 1; `island-ui` may only edit pill styling sections during Phase 2B.
 
 ---
 
@@ -57,7 +58,7 @@ No task or milestone is considered complete until the following verification gat
 2. **Rust & Tauri Backend Gate**
    - `cargo check` (in `src-tauri/`) passes with zero errors.
    - `cargo test` (in `src-tauri/`) passes all unit and integration tests.
-3. **Behavioral & Contract Gate (`qa-verifier`)**
+3. **Behavioral & Contract Gate (`qa-verifier` in Phase 3A–3C)**
    - Verify Rust IPC command signatures and event payloads match `src/types/island.ts`.
    - Verify `GetCursorPos` polling, DPI-aware hit-testing, click-through toggling, and island state transitions behave as specified.
    - Never report a check as passing unless it was executed after the final edit and observed directly.

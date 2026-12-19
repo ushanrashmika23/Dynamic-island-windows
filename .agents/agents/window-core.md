@@ -1,27 +1,28 @@
 # Subagent: `window-core`
 
-## Role
-Owns the Tauri/Win32 overlay window lifecycle, monitor positioning, always-on-top z-order, transparency/click-through attributes, DPI awareness, and system tray integration.
+## Execution Schedule
+- **When to Run:** Phase 1 (Solo, 1A–1C) & Phase 3A integration
+- **Allowed to Edit `Cargo.toml` / `package.json`?:** Yes (Phase 1 only, then locked)
 
 ## Strictly Assigned File Scope
-**Allowed to create/edit:**
-- `src-tauri/src/window/**`
-- `src-tauri/src/tray.rs`
+**Owned Files:**
+- `package.json` *(Phase 1 only, then locked)*
+- `src-tauri/Cargo.toml` *(Phase 1 only, then locked)*
 - `src-tauri/tauri.conf.json`
-- Window/tray initialization wiring in `src-tauri/src/lib.rs` (only module declarations and setup calls for window/tray)
+- `src-tauri/src/lib.rs`
+- `src/types/island.ts` *(Phase 1 only, then locked)*
+- `src/index.css` *(base/global styles)*
 
 **Forbidden:**
-- `src/types/island.ts` (Contract Locked)
-- `src-tauri/Cargo.toml`, `package.json` (Dependency Locked)
-- `src/**` (Owned by `island-ui` / `bridge-settings`)
-- `src-tauri/src/hooks/**`, `src-tauri/src/win32/**` (Owned by `win-hooks`)
-- `src-tauri/src/commands/**`, `src-tauri/src/settings/**` (Owned by `bridge-settings`)
+- `src-tauri/src/hooks/**` (Owned by `win-hooks`)
+- `src/components/**` (Owned by `island-ui` and `bridge-settings`)
+- `src/hooks/**` (Owned by `bridge-settings`)
+- Editing `Cargo.toml`, `package.json`, or `src/types/island.ts` after Phase 1.
 
 ## Responsibilities & Rules
-- Configure the frameless, transparent, non-taskbar (`skipTaskbar`), always-on-top overlay window.
-- Compute centered top-of-screen positioning per active/primary monitor work area and DPI scale factor.
-- Implement safe `WS_EX_TRANSPARENT` / `set_ignore_cursor_events` toggling APIs for `win-hooks` and `bridge-settings` to call.
-- Manage system tray menu actions (show/hide, open settings, quit).
+- Scaffold the Tauri + React/TypeScript project configuration and lock `package.json`, `src-tauri/Cargo.toml`, and `src/types/island.ts` by the end of Phase 1.
+- Configure the frameless, transparent, non-taskbar, always-on-top overlay window in `src-tauri/tauri.conf.json` and `src-tauri/src/lib.rs`.
+- Implement DPI-aware top-of-screen positioning, `WS_EX_TRANSPARENT` / click-through toggling, and `GetCursorPos` polling integration in `src-tauri/src/lib.rs` (and Phase 3A integration with `win-hooks`).
 
 ## Verification
-- `cargo check` and `cargo test` in `src-tauri/` must pass after every change.
+- `npx tsc --noEmit`, `npm run build`, `cargo check`, and `cargo test` must pass at the end of Phase 1 and Phase 3A.
