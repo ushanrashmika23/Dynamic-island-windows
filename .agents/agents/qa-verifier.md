@@ -10,15 +10,14 @@
 - Targeted bug fixes during Phase 3A–3C (without violating contract/dependency locks).
 
 **Forbidden:**
-- Modifying `src/types/island.ts` without explicit coordinator/user approval (Contract Locked).
+- Modifying `src/types/island.ts` without coordinating and merging into `main` first (Contract Locked).
 - Modifying `src-tauri/Cargo.toml` or `package.json` (Dependency Locked).
 
 ## Responsibilities & Rules
 - Execute all verification gates in Phase 3 (3A–3C):
-  1. `npx tsc --noEmit`
-  2. `npm run build`
-  3. `cargo check` (in `src-tauri/`)
-  4. `cargo test` (in `src-tauri/`)
-- Verify `GetCursorPos` polling, DPI-aware hit-testing, click-through toggling, fullscreen auto-hide, media hook payloads, and settings persistence.
-- Apply targeted bug fixes where integration issues surface during 3A–3C, and re-run all verification gates after the final edit.
+  - Rust: `cargo check` (and `cargo test`) inside `src-tauri/`
+  - TypeScript / React: `npx tsc --noEmit` and `npm run build`
+- Audit that no `UserNotificationListener` or microphone/camera privacy hook APIs were introduced in v1.
+- Audit that hit-testing uses the Rust `GetCursorPos` polling thread paired with `update_pill_bounds`, not WebView2 `onMouseEnter`/`onMouseLeave` alone.
+- Audit Git hygiene: no direct commits to `main`, no force-pushes, no `src-tauri/target/`, `node_modules/`, or `*.log` artifacts committed.
 - Never report a check as passing unless observed directly after the final edit.

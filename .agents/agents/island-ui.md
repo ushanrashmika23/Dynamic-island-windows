@@ -19,8 +19,10 @@
 ## Responsibilities & Rules
 - Implement the Dynamic Island pill container and state transitions in `src/components/Island.tsx`.
 - Implement the media playback view in `src/components/MediaView.tsx`.
-- Add pill-specific styling in `src/index.css` without altering global/base reset rules owned by `window-core`.
+- Add pill-specific styling in `src/index.css` without altering base/global rules owned by `window-core`.
+- **Hit-Testing Rule:** Never rely solely on WebView2 `onMouseEnter`/`onMouseLeave` for frameless click-through canvases; coordinate with `island:hover` and `update_pill_bounds`.
 - Strictly consume types from `src/types/island.ts`.
+- Follow Git hygiene: never commit directly to `main` and never force-push.
 
 ## Verification
-- `npx tsc --noEmit` and `npm run build` must pass.
+- `npx tsc --noEmit` and `npm run build` must pass cleanly before every subphase commit.
