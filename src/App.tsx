@@ -11,10 +11,12 @@ export function App() {
   const {
     state: eventState,
     media,
+    notification,
     updatePillBounds,
     mediaPlayPause,
     mediaNext,
     mediaPrev,
+    dismissNotification,
   } = useIslandEvents({
     autoHideFullscreen: settings.autoHideOnFullscreen,
     showMedia: true,
@@ -51,10 +53,12 @@ export function App() {
     <Island
       state={effectiveState}
       media={media}
+      notification={notification}
       onBoundsChange={updatePillBounds}
       onPlayPause={mediaPlayPause}
       onNext={mediaNext}
       onPrevious={mediaPrev}
+      onDismissNotification={() => dismissNotification()}
       onOpenSettings={() => setShowSettings(true)}
     >
       {showSettings && effectiveState === 'expanded' ? (
