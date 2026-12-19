@@ -42,3 +42,11 @@ This repository implements a Windows Dynamic Island desktop overlay using Tauri 
 - Never commit directly to `main`.
 - Never force-push (`git push -f`).
 - Never commit `src-tauri/target/`, `node_modules/`, or temporary debug log artifacts.
+
+---
+
+## 8. Execution Rules & Module Ownership
+- **Phase 1 (Solo):** Run `window-core` first and merge to `main` before starting Phase 2. Lock all `windows` crate features in `src-tauri/Cargo.toml` and all event/command contracts in `src/types/island.ts` so parallel agents do not collide.
+- **Phase 2 (Parallel):** Run `win-hooks`, `island-ui`, and `bridge-settings` on separate branches (`feat/<module>-<subphase>`) off `main`.
+- **Phase 3 (Solo):** Merge PRs in order (`win-hooks` -> `bridge-settings` -> `island-ui`), wire registration in `lib.rs` and `App.tsx`, and verify on desktop.
+- **Scope Guard:** Skip Windows notifications (`UserNotificationListener`) and mic/cam status for v1 to avoid MSIX packaged identity friction. Focus on SMTC media + fullscreen auto-hide first.
