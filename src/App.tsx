@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { invoke } from '@tauri-apps/api/core';
 import { Island } from './components/Island';
 import { SettingsTray } from './components/SettingsTray';
 import { useIslandEvents } from './hooks/useIslandEvents';
@@ -27,6 +28,17 @@ export function App() {
       setShowSettings(false);
     }
   }, [eventState]);
+
+  // Keep window monitor and top offset synced with user settings across DPI setups.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) return;
+    invoke('set_island_position', {
+      monitorIndex: settings.monitorIndex,
+      topOffsetPx: settings.topOffsetPx,
+    }).catch(() => {
+      // Ignore positioning errors outside Tauri runtime.
+    });
+  }, [settings.monitorIndex, settings.topOffsetPx]);
 
   const effectiveState: IslandState = (() => {
     if (eventState === 'hidden') return 'hidden';

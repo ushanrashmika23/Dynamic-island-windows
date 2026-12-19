@@ -318,6 +318,28 @@ pub fn spawn_media_listener(app_handle: AppHandle, running: Arc<AtomicBool>) {
 }
 
 #[tauri::command]
+pub async fn get_media_state() -> MediaPayload {
+    #[cfg(target_os = "windows")]
+    {
+        tokio::task::spawn_blocking(|| {
+            let Some(manager) = win_smtc::get_manager() else {
+                return MediaPayload::default();
+            };
+            let mut key = None;
+            let mut thumb = None;
+            win_smtc::read_current_session(&manager, &mut key, &mut thumb)
+        })
+        .await
+        .unwrap_or_default()
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        MediaPayload::default()
+    }
+}
+
+#[tauri::command]
 pub async fn media_play_pause() -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {

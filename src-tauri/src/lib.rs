@@ -36,26 +36,57 @@ fn update_pill_bounds(
     }
 }
 
-/// Positions the Dynamic Island overlay at the primary monitor's top-center (y + 8px)
-/// and applies `WS_EX_TOOLWINDOW` on Windows so it stays hidden from Alt+Tab.
-pub fn setup_island_window(window: &WebviewWindow) -> tauri::Result<()> {
-    if let Some(monitor) = window.primary_monitor()? {
+const BASE_WINDOW_WIDTH: f64 = 460.0;
+
+/// Positions the Dynamic Island overlay at the top-center of `monitor_index`
+/// (falling back to the primary monitor) using that monitor's DPI scale factor.
+pub fn position_on_monitor(
+    window: &WebviewWindow,
+    monitor_index: usize,
+    top_offset_px: f64,
+) -> tauri::Result<()> {
+    let target_monitor = window
+        .available_monitors()?
+        .into_iter()
+        .nth(monitor_index)
+        .or(window.primary_monitor()?);
+
+    if let Some(monitor) = target_monitor {
         let monitor_pos = monitor.position();
         let monitor_size = monitor.size();
         let scale_factor = monitor.scale_factor();
-        let win_size = window.outer_size()?;
+        let expected_win_width = (BASE_WINDOW_WIDTH * scale_factor).round() as i32;
 
-        let x = monitor_pos.x + ((monitor_size.width as i32 - win_size.width as i32) / 2);
-        let y = monitor_pos.y + (8.0 * scale_factor).round() as i32;
+        let x = monitor_pos.x + ((monitor_size.width as i32 - expected_win_width) / 2);
+        let y = monitor_pos.y + (top_offset_px.clamp(0.0, 120.0) * scale_factor).round() as i32;
 
         window.set_position(PhysicalPosition::new(x, y))?;
     }
+
+    Ok(())
+}
+
+#[tauri::command]
+fn set_island_position(
+    window: WebviewWindow,
+    monitor_index: usize,
+    top_offset_px: f64,
+) -> Result<(), String> {
+    position_on_monitor(&window, monitor_index, top_offset_px).map_err(|e| e.to_string())
+}
+
+/// Positions the Dynamic Island overlay at the primary monitor's top-center (y + 8px)
+/// and applies `WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE` on Windows so it stays hidden
+/// from Alt+Tab and never steals focus from active apps when clicked.
+pub fn setup_island_window(window: &WebviewWindow) -> tauri::Result<()> {
+    position_on_monitor(window, 0, 8.0)?;
 
     #[cfg(target_os = "windows")]
     {
         use windows::Win32::Foundation::HWND;
         use windows::Win32::UI::WindowsAndMessaging::{
-            GetWindowLongW, SetWindowLongW, GWL_EXSTYLE, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+            GetWindowLongW, SetWindowLongW, GWL_EXSTYLE, WS_EX_APPWINDOW, WS_EX_NOACTIVATE,
+            WS_EX_TOOLWINDOW,
         };
 
         let raw_hwnd = window.hwnd()?.0;
@@ -63,7 +94,8 @@ pub fn setup_island_window(window: &WebviewWindow) -> tauri::Result<()> {
 
         unsafe {
             let ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE);
-            let new_style = (ex_style | WS_EX_TOOLWINDOW.0 as i32) & !(WS_EX_APPWINDOW.0 as i32);
+            let new_style = (ex_style | WS_EX_TOOLWINDOW.0 as i32 | WS_EX_NOACTIVATE.0 as i32)
+                & !(WS_EX_APPWINDOW.0 as i32);
             SetWindowLongW(hwnd, GWL_EXSTYLE, new_style);
         }
     }
@@ -148,6 +180,8 @@ pub fn run() {
         .manage(PillBoundsState(pill_bounds))
         .invoke_handler(tauri::generate_handler![
             update_pill_bounds,
+            set_island_position,
+            hooks::media::get_media_state,
             hooks::media::media_play_pause,
             hooks::media::media_next,
             hooks::media::media_prev,
