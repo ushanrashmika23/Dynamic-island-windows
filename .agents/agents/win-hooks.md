@@ -17,10 +17,12 @@
 - `src/**` (Owned by `island-ui` / `bridge-settings`)
 
 ## Responsibilities & Rules
-- Implement Windows media session/playback tracking in `src-tauri/src/hooks/media.rs`.
-- Implement foreground/fullscreen window detection in `src-tauri/src/hooks/fullscreen.rs`.
-- Expose clean module interfaces in `src-tauri/src/hooks/mod.rs` that conform to `src/types/island.ts` for `window-core` to integrate in Phase 3A.
-- Respect `GetCursorPos` polling and clean shutdown conventions for any Win32 background listeners.
+- Implement Windows media session/playback hooks in `src-tauri/src/hooks/media.rs` emitting `island:media` payloads matching `src/types/island.ts`.
+- Implement foreground/fullscreen window detection in `src-tauri/src/hooks/fullscreen.rs` emitting `island:fullscreen` payloads matching `src/types/island.ts`.
+- Expose clean module interfaces in `src-tauri/src/hooks/mod.rs` for Phase 3A integration.
+- **No Unpackaged Fragile APIs in v1:** Do NOT introduce `UserNotificationListener` or microphone/camera privacy hook APIs.
+- Maintain hit-testing via the Rust `GetCursorPos` polling thread paired with `update_pill_bounds`.
+- Follow Git hygiene: never commit directly to `main` and never force-push.
 
 ## Verification
-- `cargo check` and `cargo test` in `src-tauri/` must pass.
+- `cargo check` inside `src-tauri/` must pass cleanly before every subphase commit.
