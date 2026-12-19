@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import {
@@ -9,6 +9,7 @@ import {
   type IslandBounds,
   type IslandState,
   type MediaPayload,
+  type NotificationPayload,
 } from '../types/island';
 
 export interface UseIslandEventsOptions {
@@ -19,12 +20,14 @@ export interface UseIslandEventsOptions {
 export interface UseIslandEventsResult {
   state: IslandState;
   media: MediaPayload | null;
+  notification: NotificationPayload | null;
   isFullscreen: boolean;
   isHovered: boolean;
   updatePillBounds: (bounds: IslandBounds) => Promise<void>;
   mediaPlayPause: () => Promise<void>;
   mediaNext: () => Promise<void>;
   mediaPrev: () => Promise<void>;
+  dismissNotification: (id?: number) => Promise<void>;
 }
 
 function isTauriRuntime(): boolean {
@@ -44,8 +47,10 @@ export function useIslandEvents(
   const { autoHideFullscreen = true, showMedia = true } = options;
 
   const [media, setMedia] = useState<MediaPayload | null>(null);
+  const [notification, setNotification] = useState<NotificationPayload | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const notifTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!isTauriRuntime()) return;
@@ -80,14 +85,35 @@ export function useIslandEvents(
         },
       );
 
+      const unlistenNotification = await listen<NotificationPayload>(
+        ISLAND_EVENTS.NOTIFICATION,
+        (event) => {
+          if (!active) return;
+          setNotification(event.payload);
+          if (notifTimerRef.current !== null) {
+            window.clearTimeout(notifTimerRef.current);
+          }
+          notifTimerRef.current = window.setTimeout(() => {
+            notifTimerRef.current = null;
+            setNotification(null);
+          }, 5500);
+        },
+      );
+
       if (!active) {
         unlistenMedia();
         unlistenFullscreen();
         unlistenHover();
+        unlistenNotification();
         return;
       }
 
-      unlisteners.push(unlistenMedia, unlistenFullscreen, unlistenHover);
+      unlisteners.push(
+        unlistenMedia,
+        unlistenFullscreen,
+        unlistenHover,
+        unlistenNotification,
+      );
 
       // Hydrate current SMTC state in case media was already playing before React mounted.
       try {
@@ -108,6 +134,10 @@ export function useIslandEvents(
 
     return () => {
       active = false;
+      if (notifTimerRef.current !== null) {
+        window.clearTimeout(notifTimerRef.current);
+        notifTimerRef.current = null;
+      }
       for (const unlisten of unlisteners) {
         unlisten();
       }
@@ -117,9 +147,10 @@ export function useIslandEvents(
   const state: IslandState = useMemo(() => {
     if (isFullscreen && autoHideFullscreen) return 'hidden';
     if (isHovered) return 'expanded';
+    if (notification) return 'compact';
     if (showMedia && hasActiveMedia(media)) return 'compact';
     return 'idle';
-  }, [autoHideFullscreen, isFullscreen, isHovered, media, showMedia]);
+  }, [autoHideFullscreen, isFullscreen, isHovered, media, notification, showMedia]);
 
   const updatePillBounds = useCallback(async (bounds: IslandBounds) => {
     if (!isTauriRuntime()) return;
@@ -146,15 +177,31 @@ export function useIslandEvents(
     await invoke('media_prev');
   }, []);
 
+  const dismissNotification = useCallback(
+    async (id?: number) => {
+      const targetId = id ?? notification?.id;
+      if (notifTimerRef.current !== null) {
+        window.clearTimeout(notifTimerRef.current);
+        notifTimerRef.current = null;
+      }
+      setNotification(null);
+      if (!isTauriRuntime() || targetId === undefined) return;
+      await invoke(ISLAND_COMMANDS.DISMISS_NOTIFICATION, { id: targetId });
+    },
+    [notification?.id],
+  );
+
   return {
     state,
     media,
+    notification,
     isFullscreen,
     isHovered,
     updatePillBounds,
     mediaPlayPause,
     mediaNext,
     mediaPrev,
+    dismissNotification,
   };
 }
 

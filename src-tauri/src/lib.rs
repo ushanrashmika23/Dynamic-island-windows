@@ -185,6 +185,7 @@ pub fn run() {
             hooks::media::media_play_pause,
             hooks::media::media_next,
             hooks::media::media_prev,
+            hooks::notifications::dismiss_notification,
         ])
         .setup(move |app| {
             if let Some(window) = app.get_webview_window("main") {

@@ -25,6 +25,14 @@ export interface FullscreenPayload {
 
 export type HoverPayload = boolean;
 
+export interface NotificationPayload {
+  id: number;
+  appName: string;
+  title: string;
+  body: string;
+  timestamp: number;
+}
+
 export interface SettingsState {
   autoHideFullscreen: boolean;
   showMedia: boolean;
@@ -43,6 +51,7 @@ export const ISLAND_EVENTS = {
   FULLSCREEN: 'island:fullscreen',
   HOVER: 'island:hover',
   BOUNDS: 'island:bounds',
+  NOTIFICATION: 'island:notification',
 } as const;
 
 export type IslandEventName = (typeof ISLAND_EVENTS)[keyof typeof ISLAND_EVENTS];
@@ -56,6 +65,7 @@ export const ISLAND_COMMANDS = {
   MEDIA_NEXT: 'media_next',
   MEDIA_PREVIOUS: 'media_previous',
   GET_MEDIA_STATE: 'get_media_state',
+  DISMISS_NOTIFICATION: 'dismiss_notification',
 } as const;
 
 export type IslandCommandName = (typeof ISLAND_COMMANDS)[keyof typeof ISLAND_COMMANDS];

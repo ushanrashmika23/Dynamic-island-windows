@@ -1,17 +1,24 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { AnimatePresence, motion, type Transition } from 'framer-motion';
-import type { IslandBounds, IslandState, MediaPayload } from '../types/island';
+import type {
+  IslandBounds,
+  IslandState,
+  MediaPayload,
+  NotificationPayload,
+} from '../types/island';
 import { MediaView } from './MediaView';
 
 export interface IslandProps {
   state: IslandState;
   media?: MediaPayload | null;
+  notification?: NotificationPayload | null;
   opacity?: number;
   onPlayPause?: () => void;
   onNext?: () => void;
   onPrevious?: () => void;
   onToggleExpand?: () => void;
   onOpenSettings?: () => void;
+  onDismissNotification?: () => void;
   onBoundsChange?: (bounds: IslandBounds) => void;
   children?: React.ReactNode;
 }
@@ -77,12 +84,14 @@ function boundsEqual(a: IslandBounds | null, b: IslandBounds): boolean {
 export function Island({
   state,
   media,
+  notification,
   opacity = 1,
   onPlayPause,
   onNext,
   onPrevious,
   onToggleExpand,
   onOpenSettings,
+  onDismissNotification,
   onBoundsChange,
   children,
 }: IslandProps) {
@@ -283,6 +292,134 @@ export function Island({
                   backgroundColor: 'rgba(255, 255, 255, 0.16)',
                 }}
               />
+            </motion.div>
+          ) : notification && (state === 'compact' || state === 'expanded') ? (
+            <motion.div
+              key={`notif-${notification.id}-${state}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.14 }}
+              onClick={state === 'expanded' ? (e) => e.stopPropagation() : undefined}
+              style={{
+                width: '100%',
+                height: '100%',
+                padding: state === 'compact' ? '0 12px' : '14px 16px',
+                display: 'flex',
+                flexDirection: state === 'compact' ? 'row' : 'column',
+                alignItems: state === 'compact' ? 'center' : 'stretch',
+                justifyContent: 'space-between',
+                gap: state === 'compact' ? 8 : 8,
+                overflow: 'hidden',
+              }}
+            >
+              {state === 'compact' ? (
+                <>
+                  <span
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: 9999,
+                      backgroundColor: '#38bdf8',
+                      boxShadow: '0 0 8px rgba(56, 189, 248, 0.7)',
+                      flexShrink: 0,
+                    }}
+                  />
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 600,
+                      color: '#38bdf8',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {notification.appName}
+                  </span>
+                  <span
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      fontSize: 12,
+                      color: 'rgba(255, 255, 255, 0.92)',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {notification.title || notification.body}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: '#38bdf8',
+                        textTransform: 'uppercase',
+                        letterSpacing: 0.4,
+                      }}
+                    >
+                      {notification.appName}
+                    </span>
+                    {onDismissNotification && (
+                      <button
+                        type="button"
+                        onClick={onDismissNotification}
+                        style={{
+                          border: '1px solid rgba(255, 255, 255, 0.14)',
+                          background: 'rgba(255, 255, 255, 0.08)',
+                          color: 'rgba(255, 255, 255, 0.85)',
+                          borderRadius: 9999,
+                          padding: '2px 10px',
+                          fontSize: 11,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Dismiss
+                      </button>
+                    )}
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+                    <div
+                      style={{
+                        fontSize: 14,
+                        fontWeight: 600,
+                        color: '#ffffff',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {notification.title || 'Notification'}
+                    </div>
+                    {notification.body && (
+                      <div
+                        style={{
+                          marginTop: 4,
+                          fontSize: 12,
+                          lineHeight: 1.35,
+                          color: 'rgba(255, 255, 255, 0.72)',
+                          display: '-webkit-box',
+                          WebkitLineClamp: 3,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {notification.body}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
             </motion.div>
           ) : state === 'compact' || state === 'expanded' ? (
             <MediaView
